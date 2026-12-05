@@ -1,0 +1,54 @@
+{
+  "name": "@codingwithbee/sdk",
+  "version": "0.1.0",
+  "description": "Official Node.js SDK for the Bee ecosystem: drive the Bee CLI (bee-gui) or the Bee REST API from one typed client.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-concurrency=1 tests/*.test.js",
+    "check": "npm run typecheck && npm test",
+    "prepublishOnly": "npm run check"
+  },
+  "keywords": [
+    "bee",
+    "codingwithbee",
+    "sdk",
+    "cli",
+    "api",
+    "agent"
+  ],
+  "author": "Coding with Bee",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codingwithbee/sdk-node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/codingwithbee/sdk-node/issues"
+  },
+  "homepage": "https://github.com/codingwithbee/sdk-node#readme",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3"
+  }
+}
