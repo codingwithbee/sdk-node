@@ -1,7 +1,7 @@
 # @codingwithbee/sdk
 
 Official Node.js SDK for the [Bee](https://github.com/codingwithbee) ecosystem.
-One typed client drives either the local Bee CLI (`bee-gui`) or the Bee REST
+One typed client drives either the local Bee CLI (`bee-cli`) or the Bee REST
 API (`/v1`). The client is a transport: it does not own agent state, storage,
 provider logic or update logic.
 
@@ -19,12 +19,12 @@ $ npm install @codingwithbee/sdk
 
 ## Quick start
 
-The default backend is the CLI. `new Client()` runs `bee-gui`:
+The default backend is the CLI. `new Client()` runs `bee-cli`:
 
 ```ts
 import { Client, BeeCliError } from "@codingwithbee/sdk";
 
-const bee = new Client(); // CLI backend, command "bee-gui"
+const bee = new Client(); // CLI backend, command "bee-cli"
 
 const version = await bee.version();
 // { frontend: "bee-cli", version: "0.5.0", agent_version: "0.2.0", backend: "cli" }
@@ -55,14 +55,14 @@ transport:
 ```ts
 const bee = new Client()
   .useApi("http://127.0.0.1:8787")
-  .useCli("/opt/bee/bin/bee-gui");
+  .useCli("/opt/bee/bin/bee-cli");
 ```
 
 ## API
 
 ```ts
 class Client {
-  useCli(command?: string): this; // default "bee-gui"
+  useCli(command?: string): this; // default "bee-cli"
   useApi(baseUrl?: string): this; // default "http://127.0.0.1:8787"
   version(): Promise<VersionInfo>;
   listTools(): Promise<string[]>;
@@ -115,7 +115,7 @@ console.log(result.chat_id, result.text, result.events.length);
 
 ### Updates
 
-`checkUpdate` delegates to the selected backend (`bee-gui --check-update --json`
+`checkUpdate` delegates to the selected backend (`bee-cli --check-update --json`
 or `GET /v1/update`). An update is available when the frontend version or the
 agent version differs from the published one:
 
@@ -233,7 +233,7 @@ classes. A CLI exit code of `-1` means the process could not be started.
 
 ## Backend mapping
 
-| SDK operation | CLI (`bee-gui`) | API (`/v1`) |
+| SDK operation | CLI (`bee-cli`) | API (`/v1`) |
 | --- | --- | --- |
 | `version` | `--version` | `GET /v1/version` |
 | `listTools` | `--list-tools --json` | `GET /v1/tools` |

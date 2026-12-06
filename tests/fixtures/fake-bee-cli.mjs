@@ -31,9 +31,9 @@ if (has("--version")) {
   if (process.env.FAKE_CLI_VERSION_JSON === "1") {
     emit({ type: "version", version: "0.5.1", agent_version: "0.2.1" });
   } else if (process.env.FAKE_CLI_MALFORMED_VERSION === "1") {
-    process.stdout.write("bee-gui unknown build\n");
+    process.stdout.write("bee-cli unknown build\n");
   } else {
-    process.stdout.write("bee-gui 0.5.0 (agent 0.2.0)\n");
+    process.stdout.write("bee-cli 0.5.0 (agent 0.2.0)\n");
   }
   process.exit(0);
 }
@@ -241,7 +241,7 @@ if (has("--check-update")) {
     latest_version: current ? "0.5.0" : "0.6.0",
     current_agent_version: "0.2.0",
     latest_agent_version: agentUpdate ? "0.3.0" : "0.2.0",
-    download_url: "https://example.test/dist/linux/CLI/bee-gui",
+    download_url: "https://example.test/dist/linux/CLI/bee-cli",
   });
   process.exit(0);
 }

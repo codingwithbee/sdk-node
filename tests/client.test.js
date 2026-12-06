@@ -11,7 +11,7 @@ import {
 test("new Client defaults to the CLI backend", () => {
   const client = new Client();
   assert.equal(client.backend, "cli");
-  assert.equal(client.command, "bee-gui");
+  assert.equal(client.command, "bee-cli");
   assert.equal(client.baseUrl, undefined);
 });
 
@@ -23,9 +23,9 @@ test("useCli and useApi are chainable and switch transports", () => {
   assert.equal(client.baseUrl, "http://127.0.0.1:9999");
   assert.equal(client.command, undefined);
 
-  client.useCli("/opt/bee/bin/bee-gui");
+  client.useCli("/opt/bee/bin/bee-cli");
   assert.equal(client.backend, "cli");
-  assert.equal(client.command, "/opt/bee/bin/bee-gui");
+  assert.equal(client.command, "/opt/bee/bin/bee-cli");
   assert.equal(client.baseUrl, undefined);
 });
 
@@ -34,7 +34,7 @@ test("useApi and useCli use their documented defaults", () => {
   client.useApi();
   assert.equal(client.baseUrl, DEFAULT_API_URL);
   client.useCli();
-  assert.equal(client.command, "bee-gui");
+  assert.equal(client.command, "bee-cli");
 });
 
 test("invalid constructor arguments fail before any request", () => {
@@ -84,13 +84,13 @@ test("error classes expose the documented fields", () => {
   assert.equal(apiError.message, "Chat not found");
   assert.deepEqual(apiError.details, { chat: "missing" });
 
-  const cliError = new BeeCliError("bee-gui --list-tools --json", 3, "boom", {
+  const cliError = new BeeCliError("bee-cli --list-tools --json", 3, "boom", {
     code: "fake_failure",
     stderr: "err",
   });
   assert.ok(cliError instanceof Error);
   assert.equal(cliError.name, "BeeCliError");
-  assert.equal(cliError.command, "bee-gui --list-tools --json");
+  assert.equal(cliError.command, "bee-cli --list-tools --json");
   assert.equal(cliError.exit_code, 3);
   assert.equal(cliError.code, "fake_failure");
   assert.equal(cliError.stderr, "err");

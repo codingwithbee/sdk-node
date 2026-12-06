@@ -281,7 +281,7 @@ test("CLI checkUpdate normalizes availability and download URL", async (t) => {
     latest_version: "0.6.0",
     current_agent_version: "0.2.0",
     latest_agent_version: "0.2.0",
-    download_url: "https://example.test/dist/linux/CLI/bee-gui",
+    download_url: "https://example.test/dist/linux/CLI/bee-cli",
   });
   assert.deepEqual(readInvocations(log), [
     ["--check-update", "--json"],

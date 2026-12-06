@@ -14,13 +14,13 @@ import { ApiTransport, DEFAULT_API_URL } from "./transports/api.js";
 import { CliTransport } from "./transports/cli.js";
 import type { Transport } from "./transports/transport.js";
 
-const DEFAULT_CLI_COMMAND = "bee-gui";
+const DEFAULT_CLI_COMMAND = "bee-cli";
 
 /**
  * Bee SDK client.
  *
  * One client drives exactly one backend at a time. The default backend is the
- * CLI (`bee-gui`); call {@link useApi} to switch to a REST API and
+ * CLI (`bee-cli`); call {@link useApi} to switch to a REST API and
  * {@link useCli} to switch back. Switching resets the transport.
  *
  * @example
