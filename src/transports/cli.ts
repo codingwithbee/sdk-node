@@ -109,7 +109,7 @@ function normalizeChat(
 }
 
 /**
- * Transport that spawns the Bee CLI (`bee-gui` by default).
+ * Transport that spawns the Bee CLI (`bee-cli` by default).
  *
  * Every call is a fresh process. JSON flag output is expected; human output is
  * accepted for `version()` and plain newline output for `listTools()`.

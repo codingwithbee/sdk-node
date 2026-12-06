@@ -1,7 +1,7 @@
 {
   "name": "@codingwithbee/sdk",
   "version": "0.1.0",
-  "description": "Official Node.js SDK for the Bee ecosystem: drive the Bee CLI (bee-gui) or the Bee REST API from one typed client.",
+  "description": "Official Node.js SDK for the Bee ecosystem: drive the Bee CLI (bee-cli) or the Bee REST API from one typed client.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

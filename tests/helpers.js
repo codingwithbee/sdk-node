@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Absolute path to the fake `bee-gui` executable. */
+/** Absolute path to the fake `bee-cli` executable. */
 export const FAKE_CLI = fileURLToPath(
   new URL("./fixtures/fake-bee-cli.mjs", import.meta.url),
 );

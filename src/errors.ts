@@ -39,7 +39,7 @@ export interface BeeCliErrorOptions {
 /**
  * Error raised by the CLI backend.
  *
- * `command` is the full invocation (`bee-gui --list-tools --json`), and
+ * `command` is the full invocation (`bee-cli --list-tools --json`), and
  * `exit_code` is the process exit code (`-1` when the process could not start).
  */
 export class BeeCliError extends Error {

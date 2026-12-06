@@ -1,7 +1,7 @@
 /**
  * Backend used by a {@link Client}.
  *
- * - `cli`: spawns the `bee-gui` executable and reads its JSON/NDJSON output.
+ * - `cli`: spawns the `bee-cli` executable and reads its JSON/NDJSON output.
  * - `api`: talks HTTP to a Bee API server under `/v1`.
  */
 export type Backend = "cli" | "api";
