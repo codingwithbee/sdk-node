@@ -29,6 +29,9 @@
     "check": "npm run typecheck && npm test",
     "prepublishOnly": "npm run check"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "bee",
     "codingwithbee",
