@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deterministic fake Bee CLI used by the SDK test-suite.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 
 const argv = process.argv.slice(2);
 const log = process.env.FAKE_CLI_LOG;
@@ -150,6 +150,70 @@ if (has("--show-chat")) {
 
 if (has("--delete-chat")) {
   emit({ type: "chat_deleted", id: option("--delete-chat") });
+  process.exit(0);
+}
+
+if (has("--usage")) {
+  emit({
+    type: "usage",
+    tokens: 150,
+    cost: 0.01,
+    input_tokens: 100,
+    output_tokens: 50,
+    cached_input_tokens: 2,
+    models: ["fake/fake-model"],
+    days: [{
+      date: "2026-12-18",
+      tokens: 150,
+      cost: 0.01,
+      input_tokens: 100,
+      output_tokens: 50,
+      cached_input_tokens: 2,
+      models: {
+        "fake/fake-model": {
+          tokens: 150,
+          cost: 0.01,
+          input_tokens: 100,
+          output_tokens: 50,
+          cached_input_tokens: 2,
+        },
+      },
+    }],
+  });
+  process.exit(0);
+}
+
+if (has("--import-conversation")) {
+  const path = option("--import-conversation");
+  let content = "";
+  try {
+    content = readFileSync(path, "utf8");
+  } catch {
+    emit({ type: "error", code: "file_missing", message: "import file missing" });
+    process.exit(1);
+  }
+  emit({
+    type: "conversation_imported",
+    chat_id: option("--chat"),
+    format: option("--conversation-format") || "auto",
+    imported: content.length > 0 ? 2 : 0,
+    skipped: 0,
+  });
+  process.exit(0);
+}
+
+if (has("--set-compaction-model")) {
+  const [provider, model] = (option("--set-compaction-model") || ":").split(":");
+  emit({
+    type: "compaction_model_updated",
+    provider: provider || "",
+    model: model || "",
+  });
+  process.exit(0);
+}
+
+if (has("--reset-compaction-model")) {
+  emit({ type: "compaction_model_reset", provider: "", model: "" });
   process.exit(0);
 }
 

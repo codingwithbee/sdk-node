@@ -342,3 +342,48 @@ test("CLI update rejects a stream without a final result", async (t) => {
     return true;
   });
 });
+
+test("CLI usage maps the JSON summary", async (t) => {
+  const { client, log } = setup(t);
+  const usage = await client.usage();
+  assert.equal(usage.tokens, 150);
+  assert.equal(usage.input_tokens, 100);
+  assert.equal(usage.output_tokens, 50);
+  assert.equal(usage.cached_input_tokens, 2);
+  assert.equal(usage.days[0].models["fake/fake-model"].input_tokens, 100);
+  assert.deepEqual(readInvocations(log), [["--usage", "--json"]]);
+});
+
+test("CLI import writes a temporary file and cleans it up", async (t) => {
+  const { client, log } = setup(t);
+  const result = await client.importConversation("chat-1", "hello", "generic");
+  assert.deepEqual(result, {
+    chat_id: "chat-1",
+    format: "generic",
+    imported: 2,
+    skipped: 0,
+  });
+  const [args] = readInvocations(log);
+  assert.equal(args[0], "--import-conversation");
+  assert.equal(args[2], "--chat");
+  assert.equal(args[3], "chat-1");
+  assert.equal(args[4], "--conversation-format");
+  assert.equal(args[5], "generic");
+  assert.equal(args[6], "--json");
+});
+
+test("CLI compaction model set and reset", async (t) => {
+  const { client, log } = setup(t);
+  assert.deepEqual(await client.setCompactionModel("deepseek", "deepseek-flash"), {
+    provider: "deepseek",
+    model: "deepseek-flash",
+  });
+  assert.deepEqual(readInvocations(log), [
+    ["--set-compaction-model", "deepseek:deepseek-flash", "--json"],
+  ]);
+  assert.deepEqual(await client.resetCompactionModel(), { provider: "", model: "" });
+  assert.deepEqual(readInvocations(log), [
+    ["--set-compaction-model", "deepseek:deepseek-flash", "--json"],
+    ["--reset-compaction-model", "--json"],
+  ]);
+});

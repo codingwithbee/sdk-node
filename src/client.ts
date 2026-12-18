@@ -1,12 +1,15 @@
 import type {
   Backend,
   Chat,
+  CompactionModel,
+  ConversationImportResult,
   MessageOptions,
   MessageResult,
   StreamEvent,
   UpdateInfo,
   UpdateProgress,
   UpdateResult,
+  UsageSummary,
   VersionInfo,
   Workspace,
 } from "./types.js";
@@ -139,6 +142,35 @@ export class Client {
       throw new TypeError("onEvent must be a function.");
     }
     return this.transport.streamMessage(chatId, prompt, onEvent);
+  }
+
+  importConversation(
+    chatId: string,
+    content: string | Uint8Array,
+    format = "auto",
+  ): Promise<ConversationImportResult> {
+    requireNonEmpty(chatId, "chatId");
+    if (typeof content !== "string" && !(content instanceof Uint8Array)) {
+      throw new TypeError("content must be a string or Uint8Array.");
+    }
+    return this.transport.importConversation(chatId, content, format);
+  }
+
+  usage(): Promise<UsageSummary> {
+    return this.transport.usage();
+  }
+
+  setCompactionModel(
+    provider: string,
+    model: string,
+  ): Promise<CompactionModel> {
+    requireNonEmpty(provider, "provider");
+    requireNonEmpty(model, "model");
+    return this.transport.setCompactionModel(provider, model);
+  }
+
+  resetCompactionModel(): Promise<CompactionModel> {
+    return this.transport.resetCompactionModel();
   }
 
   checkUpdate(): Promise<UpdateInfo> {
