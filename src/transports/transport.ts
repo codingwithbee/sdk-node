@@ -1,12 +1,15 @@
 import type {
   Backend,
   Chat,
+  CompactionModel,
+  ConversationImportResult,
   MessageOptions,
   MessageResult,
   StreamEvent,
   UpdateInfo,
   UpdateProgress,
   UpdateResult,
+  UsageSummary,
   VersionInfo,
   Workspace,
 } from "../types.js";
@@ -44,6 +47,14 @@ export interface Transport {
     prompt: string,
     onEvent: StreamEventHandler,
   ): Promise<void>;
+  importConversation(
+    chatId: string,
+    content: string | Uint8Array,
+    format: string,
+  ): Promise<ConversationImportResult>;
+  usage(): Promise<UsageSummary>;
+  setCompactionModel(provider: string, model: string): Promise<CompactionModel>;
+  resetCompactionModel(): Promise<CompactionModel>;
   checkUpdate(): Promise<UpdateInfo>;
   update(onProgress?: UpdateProgressHandler): Promise<UpdateResult>;
 }

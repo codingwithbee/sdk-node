@@ -480,3 +480,83 @@ test("API base URLs tolerate a trailing slash", async (t) => {
   assert.equal(client.baseUrl, server.url);
   assert.equal((await client.version()).version, "0.1.0");
 });
+
+test("API usage maps the shared ledger", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "GET");
+    assert.equal(request.path, "/v1/usage");
+    sendJson(response, 200, {
+      tokens: 150,
+      cost: 0.01,
+      input_tokens: 100,
+      output_tokens: 50,
+      cached_input_tokens: 2,
+      models: ["fake/fake-model"],
+      days: [{
+        date: "2026-12-18",
+        tokens: 150,
+        cost: 0.01,
+        input_tokens: 100,
+        output_tokens: 50,
+        cached_input_tokens: 2,
+        models: {
+          "fake/fake-model": {
+            tokens: 150,
+            cost: 0.01,
+            input_tokens: 100,
+            output_tokens: 50,
+            cached_input_tokens: 2,
+          },
+        },
+      }],
+    });
+  });
+  const usage = await client.usage();
+  assert.equal(usage.tokens, 150);
+  assert.equal(usage.input_tokens, 100);
+  assert.equal(usage.output_tokens, 50);
+  assert.equal(usage.cached_input_tokens, 2);
+  assert.equal(usage.days[0].models["fake/fake-model"].input_tokens, 100);
+});
+
+test("API import sends base64 content and parses the result", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "POST");
+    assert.equal(request.path, "/v1/chats/chat-1/import");
+    assert.equal(request.body.format, "opencode");
+    assert.equal(
+      Buffer.from(request.body.content_base64, "base64").toString("utf8"),
+      '{"messages":[]}',
+    );
+    sendJson(response, 200, {
+      chat_id: "chat-1",
+      format: "opencode",
+      imported: 2,
+      skipped: 1,
+    });
+  });
+  assert.deepEqual(
+    await client.importConversation("chat-1", '{"messages":[]}', "opencode"),
+    { chat_id: "chat-1", format: "opencode", imported: 2, skipped: 1 },
+  );
+});
+
+test("API compaction model PUT and DELETE", async (t) => {
+  const { client, server } = await setupApi(t, (request, response) => {
+    if (request.method === "PUT") {
+      assert.equal(request.path, "/v1/settings/compaction-model");
+      assert.deepEqual(request.body, { provider: "deepseek", model: "deepseek-flash" });
+      sendJson(response, 200, { compaction_provider: "deepseek", compaction_model: "deepseek-flash" });
+      return;
+    }
+    assert.equal(request.method, "DELETE");
+    assert.equal(request.path, "/v1/settings/compaction-model");
+    sendJson(response, 200, { compaction_provider: "", compaction_model: "" });
+  });
+  assert.deepEqual(await client.setCompactionModel("deepseek", "deepseek-flash"), {
+    provider: "deepseek",
+    model: "deepseek-flash",
+  });
+  assert.deepEqual(await client.resetCompactionModel(), { provider: "", model: "" });
+  assert.equal(server.requests.length, 2);
+});

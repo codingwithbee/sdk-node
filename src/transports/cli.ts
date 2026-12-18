@@ -1,4 +1,8 @@
 import { spawn, type ChildProcessByStdio } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { unlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Readable } from "node:stream";
 
 import { BeeCliError } from "../errors.js";
@@ -14,14 +18,22 @@ import {
   normalizeUpdateProgress,
   normalizeUpdateResult,
 } from "../update.js";
+import {
+  normalizeCompactionModel,
+  normalizeImportResult,
+  normalizeUsageSummary,
+} from "../usage.js";
 import type {
   Chat,
+  CompactionModel,
+  ConversationImportResult,
   MessageOptions,
   MessageResult,
   StreamEvent,
   UpdateInfo,
   UpdateProgress,
   UpdateResult,
+  UsageSummary,
   VersionInfo,
   Workspace,
 } from "../types.js";
@@ -308,6 +320,65 @@ export class CliTransport implements Transport {
       },
     });
     this.ensureSuccess(result, invocation, records);
+  }
+
+  async importConversation(
+    chatId: string,
+    content: string | Uint8Array,
+    format: string,
+  ): Promise<ConversationImportResult> {
+    const path = join(
+      tmpdir(),
+      `bee-import-${process.pid}-${randomUUID()}.tmp`,
+    );
+    await writeFile(path, content);
+    try {
+      const { record } = await this.runJson(
+        [
+          "--import-conversation",
+          path,
+          "--chat",
+          chatId,
+          "--conversation-format",
+          format.trim() === "" ? "auto" : format,
+          "--json",
+        ],
+        "conversation_imported",
+      );
+      return normalizeImportResult(record, chatId);
+    } finally {
+      await unlink(path).catch(() => {
+        // The temporary file is best-effort cleanup.
+      });
+    }
+  }
+
+  async usage(): Promise<UsageSummary> {
+    const { record } = await this.runJson(["--usage", "--json"], "usage");
+    const summary = normalizeUsageSummary(record);
+    if (summary === undefined) {
+      throw this.invalidPayload("--usage", "usage summary", record);
+    }
+    return summary;
+  }
+
+  async setCompactionModel(
+    provider: string,
+    model: string,
+  ): Promise<CompactionModel> {
+    const { record } = await this.runJson(
+      ["--set-compaction-model", `${provider}:${model}`, "--json"],
+      "compaction_model_updated",
+    );
+    return normalizeCompactionModel(record, provider, model);
+  }
+
+  async resetCompactionModel(): Promise<CompactionModel> {
+    const { record } = await this.runJson(
+      ["--reset-compaction-model", "--json"],
+      "compaction_model_reset",
+    );
+    return normalizeCompactionModel(record);
   }
 
   async checkUpdate(): Promise<UpdateInfo> {

@@ -1,6 +1,11 @@
 import { BeeApiError } from "../errors.js";
 import { findRecord, isRecord, pickString, stringArray } from "../parse.js";
 import {
+  normalizeCompactionModel,
+  normalizeImportResult,
+  normalizeUsageSummary,
+} from "../usage.js";
+import {
   isUpdateProgressRecord,
   normalizeUpdateInfo,
   normalizeUpdateProgress,
@@ -8,10 +13,13 @@ import {
 } from "../update.js";
 import type {
   Chat,
+  CompactionModel,
+  ConversationImportResult,
   MessageOptions,
   MessageResult,
   UpdateInfo,
   UpdateResult,
+  UsageSummary,
   VersionInfo,
   Workspace,
 } from "../types.js";
@@ -220,6 +228,49 @@ export class ApiTransport implements Transport {
     await this.consumeNdjson(response, (record) => {
       onEvent(toStreamEvent(record));
     });
+  }
+
+  async importConversation(
+    chatId: string,
+    content: string | Uint8Array,
+    format: string,
+  ): Promise<ConversationImportResult> {
+    const raw = await this.postJson(
+      `/v1/chats/${encodeURIComponent(chatId)}/import`,
+      {
+        content_base64: Buffer.from(content).toString("base64"),
+        format: format.trim() === "" ? "auto" : format,
+      },
+    );
+    return normalizeImportResult(raw, chatId);
+  }
+
+  async usage(): Promise<UsageSummary> {
+    const raw = await this.getJson("/v1/usage");
+    const summary = normalizeUsageSummary(raw);
+    if (summary === undefined) {
+      throw this.invalidResponse("GET /v1/usage", "usage summary");
+    }
+    return summary;
+  }
+
+  async setCompactionModel(
+    provider: string,
+    model: string,
+  ): Promise<CompactionModel> {
+    const raw = await this.requestJson(
+      "/v1/settings/compaction-model",
+      this.init("PUT", { provider, model }),
+    );
+    return normalizeCompactionModel(raw, provider, model);
+  }
+
+  async resetCompactionModel(): Promise<CompactionModel> {
+    const raw = await this.requestJson(
+      "/v1/settings/compaction-model",
+      this.init("DELETE"),
+    );
+    return normalizeCompactionModel(raw);
   }
 
   async checkUpdate(): Promise<UpdateInfo> {

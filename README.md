@@ -27,7 +27,7 @@ import { Client, BeeCliError } from "@codingwithbee/sdk";
 const bee = new Client(); // CLI backend, command "bee-cli"
 
 const version = await bee.version();
-// { frontend: "bee-cli", version: "0.5.0", agent_version: "0.2.0", backend: "cli" }
+// { frontend: "bee-cli", version: "0.8.0", agent_version: "0.7.1", backend: "cli" }
 
 const tools = await bee.listTools();
 const workspaces = await bee.listWorkspaces();
@@ -46,7 +46,7 @@ Switch to the REST API with `useApi`:
 const bee = new Client().useApi("http://127.0.0.1:8787"); // /v1
 
 const version = await bee.version();
-// { frontend: "bee-api", version: "0.1.0", agent_version: "0.2.0", backend: "api" }
+// { frontend: "bee-api", version: "0.5.1", agent_version: "0.7.1", backend: "api" }
 ```
 
 Both methods return the client, so switching is chainable. Switching resets the
@@ -75,6 +75,10 @@ class Client {
   deleteChat(chatId: string): Promise<void>;
   sendMessage(chatId: string, prompt: string, options?: MessageOptions): Promise<MessageResult>;
   streamMessage(chatId: string, prompt: string, onEvent: (event: StreamEvent) => void): Promise<void>;
+  importConversation(chatId: string, content: string | Uint8Array, format?: string): Promise<ConversationImportResult>;
+  usage(): Promise<UsageSummary>;
+  setCompactionModel(provider: string, model: string): Promise<CompactionModel>;
+  resetCompactionModel(): Promise<CompactionModel>;
   checkUpdate(): Promise<UpdateInfo>;
   update(onProgress?: (progress: UpdateProgress) => void): Promise<UpdateResult>;
 }
@@ -129,7 +133,7 @@ if (info.available) {
 const result = await bee.update((progress) => {
   console.log(progress.phase, progress.received, progress.total);
 });
-// { updated: true, restart_required: false, version: "0.6.0" }
+// { updated: true, restart_required: false, version: "0.9.0" }
 ```
 
 ## Types
@@ -168,6 +172,46 @@ interface MessageResult {
   chat_id: string;
   text: string;
   events: StreamEvent[];
+}
+
+interface ConversationImportResult {
+  chat_id: string;
+  format: string;
+  imported: number;
+  skipped: number;
+}
+
+interface CompactionModel {
+  provider: string;
+  model: string;
+}
+
+interface UsageModel {
+  tokens: number;
+  cost: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_input_tokens: number;
+}
+
+interface UsageDay {
+  date: string;
+  tokens: number;
+  cost: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_input_tokens: number;
+  models: Record<string, UsageModel>;
+}
+
+interface UsageSummary {
+  tokens: number;
+  cost: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_input_tokens: number;
+  models: string[];
+  days: UsageDay[];
 }
 
 interface StreamEvent {
@@ -246,6 +290,10 @@ classes. A CLI exit code of `-1` means the process could not be started.
 | `deleteChat` | `--delete-chat ID --json` | `DELETE /v1/chats/{id}` |
 | `sendMessage` | `--prompt TEXT --chat ID --json` | `POST /v1/chats/{id}/messages` |
 | `streamMessage` | `--prompt TEXT --chat ID --json` (NDJSON) | `POST /v1/chats/{id}/messages/stream` (NDJSON) |
+| `importConversation` | `--import-conversation <temp file> --chat ... --conversation-format ... --json` | `POST /v1/chats/{id}/import` |
+| `usage` | `--usage --json` | `GET /v1/usage` |
+| `setCompactionModel` | `--set-compaction-model provider:model --json` | `PUT /v1/settings/compaction-model` |
+| `resetCompactionModel` | `--reset-compaction-model --json` | `DELETE /v1/settings/compaction-model` |
 | `checkUpdate` | `--check-update --json` | `GET /v1/update` |
 | `update` | `--update --json` | `POST /v1/update` |
 
