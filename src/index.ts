@@ -11,6 +11,8 @@ export { DEFAULT_API_URL } from "./transports/api.js";
 export type {
   Backend,
   Chat,
+  CompactionModel,
+  ConversationImportResult,
   FrontendSlug,
   MessageOptions,
   MessageResult,
@@ -19,6 +21,9 @@ export type {
   UpdateInfo,
   UpdateProgress,
   UpdateResult,
+  UsageDay,
+  UsageModel,
+  UsageSummary,
   VersionInfo,
   Workspace,
 } from "./types.js";

@@ -121,3 +121,49 @@ export interface UpdateResult {
   version: string;
   message?: string;
 }
+
+
+/** Result of `importConversation()`. */
+export interface ConversationImportResult {
+  chat_id: string;
+  format: string;
+  imported: number;
+  skipped: number;
+}
+
+/** Dedicated compaction provider/model; empty values mean active model. */
+export interface CompactionModel {
+  provider: string;
+  model: string;
+}
+
+/** Usage for one model on one day. */
+export interface UsageModel {
+  tokens: number;
+  cost: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_input_tokens: number;
+}
+
+/** Usage for one UTC date. */
+export interface UsageDay {
+  date: string;
+  tokens: number;
+  cost: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_input_tokens: number;
+  models: Record<string, UsageModel>;
+}
+
+/** Shared usage ledger totals, days and model breakdown. */
+export interface UsageSummary {
+  tokens: number;
+  cost: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_input_tokens: number;
+  models: string[];
+  days: UsageDay[];
+}
