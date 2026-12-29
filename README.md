@@ -79,6 +79,11 @@ class Client {
   usage(): Promise<UsageSummary>;
   setCompactionModel(provider: string, model: string): Promise<CompactionModel>;
   resetCompactionModel(): Promise<CompactionModel>;
+  listPrompts(): Promise<PromptSummary[]>;
+  getPrompt(key: string): Promise<Prompt>;
+  createPrompt(key: string, prompt: string, label?: string): Promise<Prompt>;
+  updatePrompt(key: string, prompt: string, label?: string): Promise<Prompt>;
+  deletePrompt(key: string): Promise<void>;
   checkUpdate(): Promise<UpdateInfo>;
   update(onProgress?: (progress: UpdateProgress) => void): Promise<UpdateResult>;
 }
@@ -135,6 +140,34 @@ const result = await bee.update((progress) => {
 });
 // { updated: true, restart_required: false, version: "0.9.0" }
 ```
+
+### Prompts
+
+Prompt keys are unique identifiers: 1-50 characters using letters, digits, `-`
+or `_`, starting with a letter or digit. Keys are case-sensitive and never
+contain spaces. `listPrompts` returns summaries without prompt bodies;
+`getPrompt`, `createPrompt` and `updatePrompt` return the full body, and
+`deletePrompt` returns no value.
+
+```ts
+const prompts = await bee.listPrompts();
+const current = await bee.getPrompt(prompts[0].key);
+
+const created = await bee.createPrompt("review", "Review this diff.", "Review");
+const updated = await bee.updatePrompt("review", "Review the staged diff.");
+await bee.deletePrompt("review");
+```
+
+`createPrompt` and `updatePrompt` omit the `label` field (and the CLI
+`--prompt-label` flag) when it is empty. Updating an existing prompt keeps its
+protection flag and label when `label` is omitted or empty, and creating a
+prompt never creates a protected one.
+
+Protected prompts (`is_protected: true`) remain readable through the CLI, the
+API and this SDK, but create, update and delete requests for them are rejected
+(API `403`, CLI error). Only the GUI can edit or reset protected prompts.
+Built-in prompts cannot be deleted, and a missing prompt is an error for
+`getPrompt`, `updatePrompt` and `deletePrompt` — never an implicit create.
 
 ## Types
 
@@ -241,6 +274,23 @@ interface UpdateResult {
   version: string;
   message?: string;
 }
+
+interface PromptSummary {
+  key: string;
+  label: string;
+  is_protected: boolean;
+  builtin: boolean;
+  updated_at: string;
+}
+
+interface Prompt {
+  key: string;
+  label: string;
+  prompt: string;
+  is_protected: boolean;
+  builtin: boolean;
+  updated_at: string;
+}
 ```
 
 `Workspace`, `Chat` and `VersionInfo` are normalized across backends. CLI mode
@@ -294,12 +344,23 @@ classes. A CLI exit code of `-1` means the process could not be started.
 | `usage` | `--usage --json` | `GET /v1/usage` |
 | `setCompactionModel` | `--set-compaction-model provider:model --json` | `PUT /v1/settings/compaction-model` |
 | `resetCompactionModel` | `--reset-compaction-model --json` | `DELETE /v1/settings/compaction-model` |
+| `listPrompts` | `--list-prompts --json` | `GET /v1/prompts` |
+| `getPrompt` | `--get-prompt KEY --json` | `GET /v1/prompts/{key}` |
+| `createPrompt` | `--create-prompt KEY --prompt-text TEXT [--prompt-label LABEL] --json` | `POST /v1/prompts` |
+| `updatePrompt` | `--update-prompt KEY --prompt-text TEXT [--prompt-label LABEL] --json` | `PUT /v1/prompts/{key}` |
+| `deletePrompt` | `--delete-prompt KEY --json` | `DELETE /v1/prompts/{key}` |
 | `checkUpdate` | `--check-update --json` | `GET /v1/update` |
 | `update` | `--update --json` | `POST /v1/update` |
 
 `sendMessage` and `streamMessage` add `--provider`, `--model`, `--yes` and
 repeatable `--image` flags in CLI mode. In API mode they map to `provider`,
 `model`, `auto_approve` and `images` in the request body.
+
+Prompt mutations omit `--prompt-label` (CLI) and `label` (API body) when the
+label is empty. API `POST /v1/prompts` responds with `201` and a direct prompt
+object, `PUT /v1/prompts/{key}` with `200` and a direct prompt object, and
+`DELETE /v1/prompts/{key}` with `204` and no body. Prompt keys are URL-encoded
+in API paths.
 
 ## Development
 

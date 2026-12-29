@@ -5,6 +5,8 @@ import type {
   ConversationImportResult,
   MessageOptions,
   MessageResult,
+  Prompt,
+  PromptSummary,
   StreamEvent,
   UpdateInfo,
   UpdateProgress,
@@ -55,6 +57,11 @@ export interface Transport {
   usage(): Promise<UsageSummary>;
   setCompactionModel(provider: string, model: string): Promise<CompactionModel>;
   resetCompactionModel(): Promise<CompactionModel>;
+  listPrompts(): Promise<PromptSummary[]>;
+  getPrompt(key: string): Promise<Prompt>;
+  createPrompt(key: string, prompt: string, label?: string): Promise<Prompt>;
+  updatePrompt(key: string, prompt: string, label?: string): Promise<Prompt>;
+  deletePrompt(key: string): Promise<void>;
   checkUpdate(): Promise<UpdateInfo>;
   update(onProgress?: UpdateProgressHandler): Promise<UpdateResult>;
 }

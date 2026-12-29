@@ -16,6 +16,8 @@ export type {
   FrontendSlug,
   MessageOptions,
   MessageResult,
+  Prompt,
+  PromptSummary,
   StreamEvent,
   StreamEventData,
   UpdateInfo,
