@@ -12,6 +12,7 @@ import {
   pickString,
   stringArray,
 } from "../parse.js";
+import { normalizePrompt, normalizePromptSummary } from "../prompts.js";
 import {
   isUpdateProgressRecord,
   normalizeUpdateInfo,
@@ -29,6 +30,8 @@ import type {
   ConversationImportResult,
   MessageOptions,
   MessageResult,
+  Prompt,
+  PromptSummary,
   StreamEvent,
   UpdateInfo,
   UpdateProgress,
@@ -379,6 +382,56 @@ export class CliTransport implements Transport {
       "compaction_model_reset",
     );
     return normalizeCompactionModel(record);
+  }
+
+  async listPrompts(): Promise<PromptSummary[]> {
+    const { record } = await this.runJson(
+      ["--list-prompts", "--json"],
+      "prompts",
+    );
+    if (!Array.isArray(record.prompts)) {
+      throw this.invalidPayload("--list-prompts", "prompts array", record);
+    }
+    return record.prompts.map((prompt) => normalizePromptSummary(prompt));
+  }
+
+  async getPrompt(key: string): Promise<Prompt> {
+    const { record } = await this.runJson(
+      ["--get-prompt", key, "--json"],
+      "prompt",
+    );
+    return normalizePrompt(record);
+  }
+
+  async createPrompt(
+    key: string,
+    prompt: string,
+    label = "",
+  ): Promise<Prompt> {
+    const args = ["--create-prompt", key, "--prompt-text", prompt];
+    if (label !== "") args.push("--prompt-label", label);
+    args.push("--json");
+    const { record } = await this.runJson(args, "prompt");
+    return normalizePrompt(record);
+  }
+
+  async updatePrompt(
+    key: string,
+    prompt: string,
+    label = "",
+  ): Promise<Prompt> {
+    const args = ["--update-prompt", key, "--prompt-text", prompt];
+    if (label !== "") args.push("--prompt-label", label);
+    args.push("--json");
+    const { record } = await this.runJson(args, "prompt");
+    return normalizePrompt(record);
+  }
+
+  async deletePrompt(key: string): Promise<void> {
+    const args = ["--delete-prompt", key, "--json"];
+    const invocation = this.invocation(args);
+    const result = await this.run(args);
+    this.ensureSuccess(result, invocation, this.parseRecords(result.stdout));
   }
 
   async checkUpdate(): Promise<UpdateInfo> {

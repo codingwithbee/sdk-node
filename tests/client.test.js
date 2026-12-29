@@ -73,6 +73,14 @@ test("streamMessage and update validate callbacks", () => {
   assert.throws(() => client.update(/** @type {any} */ ("nope")), TypeError);
 });
 
+test("prompt operations require a key", () => {
+  const client = new Client();
+  assert.throws(() => client.getPrompt(""), TypeError);
+  assert.throws(() => client.createPrompt("", "Hello"), TypeError);
+  assert.throws(() => client.updatePrompt("", "Hello"), TypeError);
+  assert.throws(() => client.deletePrompt(""), TypeError);
+});
+
 test("error classes expose the documented fields", () => {
   const apiError = new BeeApiError(404, "chat_not_found", "Chat not found", {
     chat: "missing",

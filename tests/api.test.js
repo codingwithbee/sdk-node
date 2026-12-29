@@ -560,3 +560,209 @@ test("API compaction model PUT and DELETE", async (t) => {
   assert.deepEqual(await client.resetCompactionModel(), { provider: "", model: "" });
   assert.equal(server.requests.length, 2);
 });
+
+test("API listPrompts maps summaries and drops prompt bodies", async (t) => {
+  const { client, server } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "GET");
+    assert.equal(request.path, "/v1/prompts");
+    sendJson(response, 200, {
+      prompts: [
+        {
+          key: "system",
+          label: "System",
+          prompt: "hidden system body",
+          is_protected: true,
+          builtin: true,
+          updated_at: "2026-12-18T10:00:00.000Z",
+        },
+        {
+          key: "custom",
+          label: "",
+          prompt: "hidden custom body",
+          is_protected: false,
+          builtin: false,
+          updated_at: "2026-12-18T11:00:00.000Z",
+        },
+      ],
+    });
+  });
+  assert.deepEqual(await client.listPrompts(), [
+    {
+      key: "system",
+      label: "System",
+      is_protected: true,
+      builtin: true,
+      updated_at: "2026-12-18T10:00:00.000Z",
+    },
+    {
+      key: "custom",
+      label: "",
+      is_protected: false,
+      builtin: false,
+      updated_at: "2026-12-18T11:00:00.000Z",
+    },
+  ]);
+  assert.equal(server.requests.length, 1);
+});
+
+test("API getPrompt parses the full prompt", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "GET");
+    assert.equal(request.path, "/v1/prompts/system");
+    sendJson(response, 200, {
+      key: "system",
+      label: "System",
+      prompt: "You are Bee.",
+      is_protected: true,
+      builtin: true,
+      updated_at: "2026-12-18T12:00:00.000Z",
+    });
+  });
+  assert.deepEqual(await client.getPrompt("system"), {
+    key: "system",
+    label: "System",
+    prompt: "You are Bee.",
+    is_protected: true,
+    builtin: true,
+    updated_at: "2026-12-18T12:00:00.000Z",
+  });
+});
+
+test("API prompt routes encode the key", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.path, "/v1/prompts/team%20review");
+    sendJson(response, 200, {
+      key: "team review",
+      label: "",
+      prompt: "Body",
+      is_protected: false,
+      builtin: false,
+      updated_at: "2026-12-18T12:00:00.000Z",
+    });
+  });
+  assert.equal((await client.getPrompt("team review")).prompt, "Body");
+});
+
+test("API createPrompt posts key, prompt and label and accepts 201", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "POST");
+    assert.equal(request.path, "/v1/prompts");
+    assert.deepEqual(request.body, {
+      key: "custom",
+      prompt: "Hello",
+      label: "Mine",
+    });
+    sendJson(response, 201, {
+      key: "custom",
+      label: "Mine",
+      prompt: "Hello",
+      is_protected: false,
+      builtin: false,
+      updated_at: "2026-12-18T13:00:00.000Z",
+    });
+  });
+  assert.deepEqual(await client.createPrompt("custom", "Hello", "Mine"), {
+    key: "custom",
+    label: "Mine",
+    prompt: "Hello",
+    is_protected: false,
+    builtin: false,
+    updated_at: "2026-12-18T13:00:00.000Z",
+  });
+});
+
+test("API createPrompt omits an empty label", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.deepEqual(request.body, { key: "custom", prompt: "Hello" });
+    sendJson(response, 201, {
+      key: "custom",
+      label: "",
+      prompt: "Hello",
+      is_protected: false,
+      builtin: false,
+      updated_at: "2026-12-18T13:00:00.000Z",
+    });
+  });
+  assert.equal((await client.createPrompt("custom", "Hello")).label, "");
+});
+
+test("API updatePrompt PUTs prompt and label", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "PUT");
+    assert.equal(request.path, "/v1/prompts/custom");
+    assert.deepEqual(request.body, { prompt: "Updated", label: "New label" });
+    sendJson(response, 200, {
+      key: "custom",
+      label: "New label",
+      prompt: "Updated",
+      is_protected: false,
+      builtin: false,
+      updated_at: "2026-12-18T14:00:00.000Z",
+    });
+  });
+  assert.deepEqual(await client.updatePrompt("custom", "Updated", "New label"), {
+    key: "custom",
+    label: "New label",
+    prompt: "Updated",
+    is_protected: false,
+    builtin: false,
+    updated_at: "2026-12-18T14:00:00.000Z",
+  });
+});
+
+test("API updatePrompt omits an empty label", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "PUT");
+    assert.equal(request.path, "/v1/prompts/custom");
+    assert.deepEqual(request.body, { prompt: "Updated" });
+    sendJson(response, 200, {
+      key: "custom",
+      label: "Kept label",
+      prompt: "Updated",
+      is_protected: false,
+      builtin: false,
+      updated_at: "2026-12-18T14:00:00.000Z",
+    });
+  });
+  assert.equal((await client.updatePrompt("custom", "Updated")).label, "Kept label");
+});
+
+test("API deletePrompt DELETEs the encoded key and accepts 204", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "DELETE");
+    assert.equal(request.path, "/v1/prompts/custom");
+    response.writeHead(204);
+    response.end();
+  });
+  assert.equal(await client.deletePrompt("custom"), undefined);
+});
+
+test("API protected prompt errors surface as BeeApiError", async (t) => {
+  const { client } = await setupApi(t, (request, response) => {
+    assert.equal(request.method, "PUT");
+    assert.equal(request.path, "/v1/prompts/system");
+    sendJson(response, 403, {
+      code: "prompt_protected",
+      message: "Prompt is protected: system",
+    });
+  });
+  await assert.rejects(client.updatePrompt("system", "Hijacked"), (error) => {
+    assert.ok(error instanceof BeeApiError);
+    assert.equal(error.status, 403);
+    assert.equal(error.code, "prompt_protected");
+    assert.equal(error.message, "Prompt is protected: system");
+    return true;
+  });
+});
+
+test("API listPrompts rejects a missing prompts array", async (t) => {
+  const { client } = await setupApi(t, (_request, response) => {
+    sendJson(response, 200, { prompts: "nope" });
+  });
+  await assert.rejects(client.listPrompts(), (error) => {
+    assert.ok(error instanceof BeeApiError);
+    assert.equal(error.code, "invalid_response");
+    assert.match(error.message, /prompts array/);
+    return true;
+  });
+});

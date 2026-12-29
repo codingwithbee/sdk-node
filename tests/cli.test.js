@@ -387,3 +387,134 @@ test("CLI compaction model set and reset", async (t) => {
     ["--reset-compaction-model", "--json"],
   ]);
 });
+
+test("CLI listPrompts parses summaries and passes --json", async (t) => {
+  const { client, log } = setup(t);
+  assert.deepEqual(await client.listPrompts(), [
+    {
+      key: "system",
+      label: "System",
+      is_protected: true,
+      builtin: true,
+      updated_at: "2026-12-18T10:00:00.000Z",
+    },
+    {
+      key: "custom",
+      label: "Custom",
+      is_protected: false,
+      builtin: false,
+      updated_at: "2026-12-18T11:00:00.000Z",
+    },
+  ]);
+  assert.deepEqual(readInvocations(log), [["--list-prompts", "--json"]]);
+});
+
+test("CLI getPrompt parses the full prompt", async (t) => {
+  const { client, log } = setup(t);
+  assert.deepEqual(await client.getPrompt("system"), {
+    key: "system",
+    label: "System",
+    prompt: "You are Bee.",
+    is_protected: true,
+    builtin: true,
+    updated_at: "2026-12-18T12:00:00.000Z",
+  });
+  assert.deepEqual(readInvocations(log), [
+    ["--get-prompt", "system", "--json"],
+  ]);
+});
+
+test("CLI createPrompt passes key, text and optional label", async (t) => {
+  const { client, log } = setup(t);
+  assert.deepEqual(await client.createPrompt("custom", "Hello", "Mine"), {
+    key: "custom",
+    label: "Mine",
+    prompt: "Hello",
+    is_protected: false,
+    builtin: false,
+    updated_at: "2026-12-18T13:00:00.000Z",
+  });
+  assert.deepEqual(readInvocations(log), [
+    [
+      "--create-prompt",
+      "custom",
+      "--prompt-text",
+      "Hello",
+      "--prompt-label",
+      "Mine",
+      "--json",
+    ],
+  ]);
+});
+
+test("CLI createPrompt omits an empty label", async (t) => {
+  const { client, log } = setup(t);
+  const prompt = await client.createPrompt("custom", "Hello");
+  assert.equal(prompt.label, "");
+  assert.deepEqual(readInvocations(log), [
+    ["--create-prompt", "custom", "--prompt-text", "Hello", "--json"],
+  ]);
+});
+
+test("CLI updatePrompt passes key, text and optional label", async (t) => {
+  const { client, log } = setup(t);
+  assert.deepEqual(await client.updatePrompt("custom", "Updated", "New label"), {
+    key: "custom",
+    label: "New label",
+    prompt: "Updated",
+    is_protected: false,
+    builtin: false,
+    updated_at: "2026-12-18T14:00:00.000Z",
+  });
+  assert.deepEqual(readInvocations(log), [
+    [
+      "--update-prompt",
+      "custom",
+      "--prompt-text",
+      "Updated",
+      "--prompt-label",
+      "New label",
+      "--json",
+    ],
+  ]);
+});
+
+test("CLI updatePrompt omits an empty label", async (t) => {
+  const { client, log } = setup(t);
+  await client.updatePrompt("custom", "Updated");
+  assert.deepEqual(readInvocations(log), [
+    ["--update-prompt", "custom", "--prompt-text", "Updated", "--json"],
+  ]);
+});
+
+test("CLI deletePrompt passes the key and returns no value", async (t) => {
+  const { client, log } = setup(t);
+  assert.equal(await client.deletePrompt("custom"), undefined);
+  assert.deepEqual(readInvocations(log), [
+    ["--delete-prompt", "custom", "--json"],
+  ]);
+});
+
+test("CLI protected prompts stay readable but mutations fail", async (t) => {
+  const { client } = setup(t, { FAKE_CLI_PROMPT_PROTECTED: "1" });
+  await assert.rejects(client.updatePrompt("system", "Hijacked"), (error) => {
+    assert.ok(error instanceof BeeCliError);
+    assert.equal(error.exit_code, 1);
+    assert.equal(error.code, "prompt_protected");
+    assert.match(error.message, /Prompt is protected: system/);
+    assert.match(error.command, /--update-prompt/);
+    return true;
+  });
+  const prompt = await client.getPrompt("system");
+  assert.equal(prompt.is_protected, true);
+  assert.equal(prompt.prompt, "You are Bee.");
+});
+
+test("CLI listPrompts rejects a missing prompts array", async (t) => {
+  const { client } = setup(t, { FAKE_CLI_BAD_PROMPTS: "1" });
+  await assert.rejects(client.listPrompts(), (error) => {
+    assert.ok(error instanceof BeeCliError);
+    assert.match(error.message, /expected prompts array/);
+    return true;
+  });
+});
