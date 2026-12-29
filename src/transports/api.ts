@@ -1,5 +1,6 @@
 import { BeeApiError } from "../errors.js";
 import { findRecord, isRecord, pickString, stringArray } from "../parse.js";
+import { normalizePrompt, normalizePromptSummary } from "../prompts.js";
 import {
   normalizeCompactionModel,
   normalizeImportResult,
@@ -17,6 +18,8 @@ import type {
   ConversationImportResult,
   MessageOptions,
   MessageResult,
+  Prompt,
+  PromptSummary,
   UpdateInfo,
   UpdateResult,
   UsageSummary,
@@ -271,6 +274,59 @@ export class ApiTransport implements Transport {
       this.init("DELETE"),
     );
     return normalizeCompactionModel(raw);
+  }
+
+  async listPrompts(): Promise<PromptSummary[]> {
+    const raw = await this.getJson("/v1/prompts");
+    const record = isRecord(raw) ? raw : {};
+    const list = Array.isArray(record.prompts)
+      ? record.prompts
+      : Array.isArray(raw)
+        ? raw
+        : undefined;
+    if (list === undefined) {
+      throw this.invalidResponse("GET /v1/prompts", "prompts array");
+    }
+    return list.map((prompt) => normalizePromptSummary(prompt));
+  }
+
+  async getPrompt(key: string): Promise<Prompt> {
+    const raw = await this.getJson(
+      `/v1/prompts/${encodeURIComponent(key)}`,
+    );
+    return normalizePrompt(raw);
+  }
+
+  async createPrompt(
+    key: string,
+    prompt: string,
+    label = "",
+  ): Promise<Prompt> {
+    const body: Record<string, unknown> = { key, prompt };
+    if (label !== "") body.label = label;
+    const raw = await this.postJson("/v1/prompts", body);
+    return normalizePrompt(raw);
+  }
+
+  async updatePrompt(
+    key: string,
+    prompt: string,
+    label = "",
+  ): Promise<Prompt> {
+    const body: Record<string, unknown> = { prompt };
+    if (label !== "") body.label = label;
+    const raw = await this.requestJson(
+      `/v1/prompts/${encodeURIComponent(key)}`,
+      this.init("PUT", body),
+    );
+    return normalizePrompt(raw);
+  }
+
+  async deletePrompt(key: string): Promise<void> {
+    await this.requestJson(
+      `/v1/prompts/${encodeURIComponent(key)}`,
+      this.init("DELETE"),
+    );
   }
 
   async checkUpdate(): Promise<UpdateInfo> {

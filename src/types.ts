@@ -167,3 +167,25 @@ export interface UsageSummary {
   models: string[];
   days: UsageDay[];
 }
+
+/** Summary of a stored prompt, without its body. */
+export interface PromptSummary {
+  /** Unique prompt key (1-50 characters, letters, digits, `-` or `_`). */
+  key: string;
+  label: string;
+  /** Protected prompts are readable but cannot be changed through CLI/API. */
+  is_protected: boolean;
+  /** True for prompts seeded by the frontend/agent. */
+  builtin: boolean;
+  updated_at: string;
+}
+
+/** A stored prompt including its body. */
+export interface Prompt {
+  key: string;
+  label: string;
+  prompt: string;
+  is_protected: boolean;
+  builtin: boolean;
+  updated_at: string;
+}

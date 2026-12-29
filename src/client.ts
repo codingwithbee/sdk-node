@@ -5,6 +5,8 @@ import type {
   ConversationImportResult,
   MessageOptions,
   MessageResult,
+  Prompt,
+  PromptSummary,
   StreamEvent,
   UpdateInfo,
   UpdateProgress,
@@ -171,6 +173,30 @@ export class Client {
 
   resetCompactionModel(): Promise<CompactionModel> {
     return this.transport.resetCompactionModel();
+  }
+
+  listPrompts(): Promise<PromptSummary[]> {
+    return this.transport.listPrompts();
+  }
+
+  getPrompt(key: string): Promise<Prompt> {
+    requireNonEmpty(key, "key");
+    return this.transport.getPrompt(key);
+  }
+
+  createPrompt(key: string, prompt: string, label = ""): Promise<Prompt> {
+    requireNonEmpty(key, "key");
+    return this.transport.createPrompt(key, prompt, label);
+  }
+
+  updatePrompt(key: string, prompt: string, label = ""): Promise<Prompt> {
+    requireNonEmpty(key, "key");
+    return this.transport.updatePrompt(key, prompt, label);
+  }
+
+  deletePrompt(key: string): Promise<void> {
+    requireNonEmpty(key, "key");
+    return this.transport.deletePrompt(key);
   }
 
   checkUpdate(): Promise<UpdateInfo> {

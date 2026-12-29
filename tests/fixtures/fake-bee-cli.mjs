@@ -217,6 +217,96 @@ if (has("--reset-compaction-model")) {
   process.exit(0);
 }
 
+if (has("--list-prompts")) {
+  if (process.env.FAKE_CLI_BAD_PROMPTS === "1") {
+    emit({ type: "prompts", prompts: "nope" });
+    process.exit(0);
+  }
+  emit({
+    type: "prompts",
+    prompts: [
+      {
+        key: "system",
+        label: "System",
+        prompt: "hidden system body",
+        is_protected: true,
+        builtin: true,
+        updated_at: "2026-12-18T10:00:00.000Z",
+      },
+      {
+        key: "custom",
+        label: "Custom",
+        prompt: "hidden custom body",
+        is_protected: false,
+        builtin: false,
+        updated_at: "2026-12-18T11:00:00.000Z",
+      },
+    ],
+  });
+  process.exit(0);
+}
+
+if (has("--get-prompt")) {
+  const key = option("--get-prompt");
+  emit({
+    type: "prompt",
+    key,
+    label: key === "system" ? "System" : "Custom",
+    prompt: key === "system" ? "You are Bee." : "Custom body",
+    is_protected: key === "system",
+    builtin: key === "system",
+    updated_at: "2026-12-18T12:00:00.000Z",
+  });
+  process.exit(0);
+}
+
+if (
+  process.env.FAKE_CLI_PROMPT_PROTECTED === "1" &&
+  (has("--create-prompt") || has("--update-prompt") || has("--delete-prompt"))
+) {
+  const key =
+    option("--create-prompt") ??
+    option("--update-prompt") ??
+    option("--delete-prompt");
+  emit({
+    type: "error",
+    code: "prompt_protected",
+    message: `Prompt is protected: ${key}`,
+  });
+  process.exit(1);
+}
+
+if (has("--create-prompt")) {
+  emit({
+    type: "prompt",
+    key: option("--create-prompt"),
+    label: option("--prompt-label") ?? "",
+    prompt: option("--prompt-text") ?? "",
+    is_protected: false,
+    builtin: false,
+    updated_at: "2026-12-18T13:00:00.000Z",
+  });
+  process.exit(0);
+}
+
+if (has("--update-prompt")) {
+  emit({
+    type: "prompt",
+    key: option("--update-prompt"),
+    label: option("--prompt-label") ?? "",
+    prompt: option("--prompt-text") ?? "",
+    is_protected: false,
+    builtin: false,
+    updated_at: "2026-12-18T14:00:00.000Z",
+  });
+  process.exit(0);
+}
+
+if (has("--delete-prompt")) {
+  emit({ type: "prompt_deleted", key: option("--delete-prompt") });
+  process.exit(0);
+}
+
 if (has("--prompt")) {
   const chat = option("--chat");
   const provider = option("--provider") || "openai";
